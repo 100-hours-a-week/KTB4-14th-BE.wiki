@@ -50,7 +50,7 @@
 
 | 컬럼 | 값 |
 | --- | --- |
-| status | ACTIVE, DELETED, SUSPENDED |
+| status | ACTIVE, DELETED |
 
 설계 이유:
 
