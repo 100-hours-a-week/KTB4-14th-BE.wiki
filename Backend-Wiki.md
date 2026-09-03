@@ -143,8 +143,8 @@ UNIQUE(provider, provider_user_id)
 | arrival_datetime | DATETIME | NOT NULL | 여행지 도착 일시 |
 | departure_datetime | DATETIME | NOT NULL | 여행지 출발 일시 |
 | headcount | INT | NOT NULL | 인원 수 |
-| companion_type | ENUM | NOT NULL | 동행 유형 |
-| status | ENUM | NOT NULL | 여행 계획 상태 |
+| companion_type | VARCHAR(20) | NOT NULL | 동행 유형 |
+| status | VARCHAR(30) | NOT NULL | 여행 계획 상태 |
 | created_at | DATETIME | NOT NULL | 생성일 |
 | updated_at | DATETIME | NOT NULL | 수정일 |
 
@@ -184,10 +184,10 @@ AI가 여행 장소와 경로를 추천할 때 사용하는 조건이다.
 | id | BIGINT | PK | 여행 조건 ID |
 | travel_plan_id | BIGINT | FK → travel_plans.id, UNIQUE, NOT NULL | 여행 계획 ID |
 | pace_type | ENUM | NOT NULL | 여행 속도 |
-| transport_type | ENUM | NOT NULL | 이동 수단 |
+| transport_type | VARCHAR(20) | NOT NULL | 이동 수단 |
 | budget_min | INT | NULL | 최소 예산 |
 | budget_max | INT | NULL | 최대 예산 |
-| budget_currency | VARCHAR(10) | NOT NULL | 화폐 단위 |
+| budget_type | VARCHAR(10) | NOT NULL | 화폐 단위 |
 | distance_preference | INT | NOT NULL | 이동 거리 선호도 |
 | extra_request | TEXT | NULL | 추가 요청사항 |
 | created_at | DATETIME | NOT NULL | 생성일 |
@@ -229,7 +229,7 @@ CHECK(distance_preference BETWEEN 0 AND 100)
 | --- | --- | --- | --- |
 | id | BIGINT | PK | 선호 여행 테마 ID |
 | travel_preference_id | BIGINT | FK → travel_preferences.id, NOT NULL | 여행 조건 ID |
-| theme | ENUM | NOT NULL | 선호 여행 테마 |
+| theme | VARCHAR(30) | NOT NULL | 선호 여행 테마 |
 
 값 예시:
 
@@ -267,7 +267,7 @@ UNIQUE(travel_preference_id, theme)
 | --- | --- | --- | --- |
 | id | BIGINT | PK | 선호 음식 ID |
 | travel_preference_id | BIGINT | FK → travel_preferences.id, NOT NULL | 여행 조건 ID |
-| food_type | ENUM | NOT NULL | 선호 음식 유형 |
+| food_type | VARCHAR(30) | NULL | 선호 음식 유형 |
 
 값 예시:
 
@@ -301,15 +301,9 @@ UNIQUE(travel_preference_id, food_type)
 | --- | --- | --- | --- |
 | id | BIGINT | PK | 장소 ID |
 | provider | ENUM | NOT NULL | 장소 제공자 |
-| provider_place_id | VARCHAR(100) | NOT NULL | 외부 장소 ID |
-| name | VARCHAR(100) | NOT NULL | 장소명 |
-| address | VARCHAR(255) | NULL | 지번 주소 |
-| road_address | VARCHAR(255) | NULL | 도로명 주소 |
-| latitude | DECIMAL(10,7) | NOT NULL | 위도 |
-| longitude | DECIMAL(10,7) | NOT NULL | 경도 |
-| category | VARCHAR(100) | NULL | 카카오 장소 카테고리 |
+| provider_place_id | VARCHAR(100) | NOT NULL | 카카오맵 장소 ID |
 | created_at | DATETIME | NOT NULL | 생성일 |
-| updated_at | DATETIME | NOT NULL | 수정일 |
+
 
 제약조건:
 
@@ -321,7 +315,7 @@ UNIQUE(provider, provider_place_id)
 
 - 같은 카카오 장소가 여러 여행에서 사용될 수 있으므로 장소 원본은 별도 테이블로 관리한다.
 - 장소 중복은 `provider + provider_place_id` 조합으로 방지한다.
-- 주소는 메모가 아니라 장소 원본 정보이다.
+- 장소는 여행 지역과 다르다. 여행 지역은 검색 범위이고, 장소는 실제 방문 후보지다.
 
 ---
 
@@ -340,7 +334,7 @@ UNIQUE(provider, provider_place_id)
 | place_id | BIGINT | FK → places.id, NOT NULL | 장소 ID |
 | place_role | ENUM | NOT NULL | 장소 역할 |
 | source | ENUM | NOT NULL | 장소 추가 주체 |
-| sort_order | INT | NOT NULL | 표시 순서 |
+| order | INT | NOT NULL | 표시 순서 |
 | created_at | DATETIME | NOT NULL | 생성일 |
 
 값 예시:
@@ -375,7 +369,7 @@ AI가 생성한 여행 일정의 일차 정보를 저장하는 테이블이다.
 | id | BIGINT | PK | 일차 ID |
 | travel_plan_id | BIGINT | FK → travel_plans.id, NOT NULL | 여행 계획 ID |
 | day_number | INT | NOT NULL | 여행 일차 |
-| date | DATE | NOT NULL | 해당 날짜 |
+| travel_date | DATE | NOT NULL | 해당 날짜 |
 | created_at | DATETIME | NOT NULL | 생성일 |
 
 제약조건:
@@ -406,8 +400,7 @@ UNIQUE(travel_plan_id, date)
 | sequence | INT | NOT NULL | 방문 순서 |
 | start_time | TIME | NOT NULL | 시작 시간 |
 | end_time | TIME | NOT NULL | 종료 시간 |
-| item_type | ENUM | NOT NULL | 일정 항목 유형 |
-| description | VARCHAR(255) | NULL | 일정 설명 |
+| item_type | VARCHAR(30) | NOT NULL | 일정 항목 유형 |
 | created_at | DATETIME | NOT NULL | 생성일 |
 | updated_at | DATETIME | NOT NULL | 수정일 |
 
@@ -444,11 +437,11 @@ CHECK(start_time < end_time)
 | travel_plan_id | BIGINT | FK → travel_plans.id, NOT NULL | 여행 계획 ID |
 | from_itinerary_item_id | BIGINT | FK → itinerary_items.id, NOT NULL | 출발 일정 항목 ID |
 | to_itinerary_item_id | BIGINT | FK → itinerary_items.id, NOT NULL | 도착 일정 항목 ID |
-| transport_type | ENUM | NOT NULL | 이동 수단 |
-| duration_minutes | INT | NOT NULL | 이동 시간 |
-| distance_meter | INT | NOT NULL | 이동 거리 |
-| cost | INT | NOT NULL | 이동 비용 |
-| sort_order | INT | NOT NULL | 이동 순서 |
+| transport_type | VARCHAR(20) | NOT NULL | 이동 수단 |
+| duration_minutes | INT | NULL | 이동 시간 |
+| distance_meter | INT |NULL | 이동 거리 |
+| cost | INT | NULL | 이동 비용 |
+| order | INT | NOT NULL | 이동 순서 |
 | created_at | DATETIME | NOT NULL | 생성일 |
 | updated_at | DATETIME | NOT NULL | 수정일 |
 
@@ -490,11 +483,11 @@ AI 생성 요청의 진행 상태를 저장하는 테이블이다.
 | --- | --- | --- | --- |
 | id | BIGINT | PK | AI 생성 작업 ID |
 | travel_plan_id | BIGINT | FK → travel_plans.id, NOT NULL | 여행 계획 ID |
-| job_type | ENUM | NOT NULL | 생성 작업 유형 |
-| status | ENUM | NOT NULL | 생성 상태 |
+| job_type | VARCHAR(30) | NOT NULL | 생성 작업 유형 |
+| status | VARCHAR(30) | NOT NULL | 생성 상태 |
 | error_message | VARCHAR(255) | NULL | 실패 사유 |
 | started_at | DATETIME | NOT NULL | 시작 시간 |
-| finished_at | DATETIME | NULL | 종료 시간 |
+| ended_at | DATETIME | NULL | 종료 시간 |
 | created_at | DATETIME | NOT NULL | 생성일 |
 
 값 예시:
@@ -522,7 +515,7 @@ AI가 생성한 여행 준비물 체크리스트 묶음을 저장하는 테이�
 | --- | --- | --- | --- |
 | id | BIGINT | PK | 체크리스트 ID |
 | travel_plan_id | BIGINT | FK → travel_plans.id, UNIQUE, NOT NULL | 여행 계획 ID |
-| generation_job_id | BIGINT | FK → ai_generation_jobs.id, NOT NULL | AI 생성 작업 ID |
+| generation_job_id | BIGINT | FK → ai_generation_jobs.id, NULL | AI 생성 작업 ID |
 | title | VARCHAR(100) | NOT NULL | 체크리스트 제목 |
 | created_at | DATETIME | NOT NULL | 생성일 |
 | updated_at | DATETIME | NOT NULL | 수정일 |
@@ -546,8 +539,9 @@ AI가 생성한 여행 준비물 체크리스트 묶음을 저장하는 테이�
 | id | BIGINT | PK | 체크리스트 항목 ID |
 | checklist_id | BIGINT | FK → checklists.id, NOT NULL | 체크리스트 ID |
 | content | VARCHAR(100) | NOT NULL | 준비물 내용 |
+| is_completed | BOOLEAN | NOT NULL | 완료 여부 |
 | is_checked | BOOLEAN | NOT NULL | 체크 여부 |
-| sort_order | INT | NOT NULL | 표시 순서 |
+| order | INT | NOT NULL | 표시 순서 |
 | created_at | DATETIME | NOT NULL | 생성일 |
 | updated_at | DATETIME | NOT NULL | 수정일 |
 
@@ -568,11 +562,11 @@ AI가 생성한 여행 영상 결과를 저장하는 테이블이다.
 | --- | --- | --- | --- |
 | id | BIGINT | PK | 여행 영상 ID |
 | travel_plan_id | BIGINT | FK → travel_plans.id, NOT NULL | 여행 계획 ID |
-| generation_job_id | BIGINT | FK → ai_generation_jobs.id, NOT NULL | AI 생성 작업 ID |
+| generation_job_id | BIGINT | FK → ai_generation_jobs.id, NULL | AI 생성 작업 ID |
 | title | VARCHAR(100) | NULL | 영상 제목 |
 | video_url | VARCHAR(2048) | NULL | 영상 URL |
 | thumbnail_url | VARCHAR(2048) | NULL | 썸네일 URL |
-| status | ENUM | NOT NULL | 영상 생성 상태 |
+| status | VARCHAR(30) | NOT NULL | 영상 생성 상태 |
 | error_message | VARCHAR(255) | NULL | 실패 사유 |
 | created_at | DATETIME | NOT NULL | 생성일 |
 | updated_at | DATETIME | NOT NULL | 수정일 |
@@ -630,7 +624,7 @@ AI가 생성한 여행 영상 결과를 저장하는 테이블이다.
 | --- | --- | --- | --- |
 | id | BIGINT | PK | 매칭 프로필 테마 ID |
 | matching_profile_id | BIGINT | FK → matching_profiles.id, NOT NULL | 매칭 프로필 ID |
-| theme | ENUM | NOT NULL | 선호 여행 테마 |
+| theme | VARCHAR(20) | NOT NULL | 선호 여행 테마 |
 
 제약조건:
 
@@ -686,7 +680,7 @@ UNIQUE(matching_profile_id, theme)
 | --- | --- | --- | --- |
 | id | BIGINT | PK | 매칭 요청 테마 ID |
 | matching_request_id | BIGINT | FK → matching_requests.id, NOT NULL | 매칭 요청 ID |
-| theme | ENUM | NOT NULL | 선호 여행 테마 |
+| theme | VARCHAR(20) | NOT NULL | 선호 여행 테마 |
 
 제약조건:
 
@@ -741,10 +735,10 @@ UNIQUE(matching_request_id, theme)
 | --- | --- | --- | --- |
 | id | BIGINT | PK | 채팅방 ID |
 | match_connection_id | BIGINT | FK → match_connections.id, UNIQUE, NOT NULL | 매칭 연결 ID |
+| chat_name | VARCHAR(20) | NOT NULL | 채팅방 이름 |
 | status | ENUM | NOT NULL | 채팅방 상태 |
 | last_message_at | DATETIME | NULL | 마지막 메시지 시간 |
 | created_at | DATETIME | NOT NULL | 생성일 |
-| updated_at | DATETIME | NOT NULL | 수정일 |
 
 값 예시:
 
@@ -771,7 +765,7 @@ UNIQUE(matching_request_id, theme)
 | chat_room_id | BIGINT | FK → chat_rooms.id, NOT NULL | 채팅방 ID |
 | user_id | BIGINT | FK → users.id, NOT NULL | 사용자 ID |
 | joined_at | DATETIME | NOT NULL | 입장 시간 |
-| left_at | DATETIME | NULL | 퇴장 시간 |
+| deleted_at | DATETIME | NULL | 퇴장 시간 |
 
 제약조건:
 
@@ -799,7 +793,7 @@ UNIQUE(chat_room_id, user_id)
 | sender_id | BIGINT | FK → users.id, NOT NULL | 보낸 사용자 ID |
 | content | TEXT | NOT NULL | 메시지 내용 |
 | status | ENUM | NOT NULL | 메시지 상태 |
-| created_at | DATETIME | NOT NULL | 생성일 |
+| sent_at | DATETIME | NOT NULL | 전송시간 |
 
 값 예시:
 
@@ -853,10 +847,10 @@ UNIQUE(message_id, user_id)
 | id | BIGINT | PK | 알림 ID |
 | user_id | BIGINT | FK → users.id, NOT NULL | 알림 수신 사용자 ID |
 | notification_type | ENUM | NOT NULL | 알림 유형 |
-| title | VARCHAR(100) | NOT NULL | 알림 제목 |
-| content | VARCHAR(255) | NOT NULL | 알림 내용 |
-| target_type | ENUM | NULL | 이동 대상 유형 |
-| target_id | BIGINT | NULL | 이동 대상 ID |
+| title | VARCHAR(20) | NOT NULL | 알림 제목 |
+| content | VARCHAR(30) | NOT NULL | 알림 내용 |
+| target_type | ENUM | NOT NULL | 이동 대상 유형 |
+| target_id | BIGINT | NOT NULL | 이동 대상 ID |
 | is_read | BOOLEAN | NOT NULL | 읽음 여부 |
 | created_at | DATETIME | NOT NULL | 생성일 |
 | read_at | DATETIME | NULL | 읽은 시간 |
