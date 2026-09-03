@@ -920,18 +920,18 @@ UNIQUE(message_id, user_id)
 | ai_generation_jobs | checklists | zero or one | one only | 비식별 |
 | ai_generation_jobs | travel_videos | zero or one | one only | 비식별 |
 | users | matching_profiles | zero or one | one only | 비식별 |
-| matching_profiles | matching_profile_themes | zero or many | one only | 비식별 |
+| matching_profiles | matching_profile_themes | one or many | one only | 비식별 |
 | users | matching_requests | zero or many | one only | 비식별 |
-| matching_requests | matching_request_themes | zero or many | one only | 비식별 |
+| matching_requests | matching_request_themes | one or many | one only | 비식별 |
 | matching_requests | match_connections | zero or many | one only | 비식별 |
 | users | match_connections.target_user_id | zero or many | one only | 비식별 |
-| match_connections | chat_rooms | zero or one | one only | 비식별 |
-| chat_rooms | chat_room_members | one or many | one only | 비식별 |
+| match_connections | chat_rooms | zero or many | one only | 비식별 |
+| chat_rooms | chat_room_members | many | one only | 비식별 |
 | users | chat_room_members | zero or many | one only | 비식별 |
 | chat_rooms | chat_messages | zero or many | one only | 비식별 |
-| users | chat_messages.sender_id | zero or many | one only | 비식별 |
+| users | chat_messages.sender_id | many | one only | 비식별 |
 | chat_messages | chat_message_reads | zero or many | one only | 비식별 |
-| users | chat_message_reads | zero or many | one only | 비식별 |
+| users | chat_message_reads | many | one only | 비식별 |
 | users | notifications | zero or many | one only | 비식별 |
 | users | notification_settings | zero or one | one only | 비식별 |
 
