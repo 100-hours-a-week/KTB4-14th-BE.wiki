@@ -19,7 +19,7 @@
 | 구분 | 선정 기술 | 버전 | 선정 여부 |
 |---|---|---:|---|
 | 언어 | Java | 21 LTS | 선정 |
-| 프레임워크 | Spring Boot | 3.5.x | 선정 |
+| 프레임워크 | Spring Boot | 4.0.6 | 선정 |
 | 관계형 DB | MySQL | 8.4 LTS | 선정 |
 | 인메모리 DB | Redis | 8.2.x | 선정 |
 | 비동기 처리 | Amazon SQS | Managed Service | 선정 |
@@ -60,35 +60,37 @@ Java 25도 최신 LTS 버전이지만, 현재 프로젝트에서 Java 25의 신�
 
 ---
 
-## 4. 프레임워크: Spring Boot 3.5.x
+## 4. 프레임워크: Spring Boot 4.0.6
 
 ### 선정 기술
 
-- Spring Boot 3.5.x
-- Spring Framework 6.x 기반
+- Spring Boot 4.0.6
+- Spring Framework 7.x 기반
 
 ### 선정 이유
 
-Spring Boot는 Spring Framework 기반의 백엔드 애플리케이션 프레임워크이다. 내장 웹 서버, 자동 설정, Starter 의존성, 운영 기능을 제공하여 REST API 서버를 빠르게 개발할 수 있다.
+Spring Boot는 Spring Framework 기반의 백엔드 애플리케이션 프레임워크로, REST API 서버 개발에 필요한 내장 웹 서버, 자동 설정, 의존성 관리, 테스트 및 운영 기능을 제공한다.
 
-본 프로젝트는 로그인, 여행 계획, 일정, 장소, 알림, 채팅 등 여러 도메인으로 구성된다. Spring Boot는 Controller, Service, Repository 계층을 명확히 분리하기 좋고, Spring Data JPA, Spring Security, Redis 연동, 테스트 도구 등 필요한 백엔드 기능을 안정적으로 제공한다.
+본 프로젝트는 Java 21을 사용하며, Spring Boot 4.0.6은 Java 21 환경에서 사용할 수 있다. 또한 Spring Boot 4.x는 Spring Framework 7 기반의 최신 세대 버전으로, HTTP Service Client, API Versioning, 관측성 개선 등 최신 백엔드 개발 기능을 제공한다.
 
-Spring Boot 4.x는 최신 버전이지만 Spring Framework 7, Spring Security 7, Hibernate 7, Jackson 3 등 주요 의존성이 함께 올라간다. Major 버전 변경은 마이그레이션 비용과 학습 부담이 생길 수 있다. 본 프로젝트에서는 최신 기능보다 안정적인 API 서버 구현과 팀 학습 난이도를 우선하여 Spring Boot 3.5.x를 선택한다.
+본 프로젝트는 사용자, 여행 계획, 일정, 장소, 알림, 채팅 등 여러 도메인으로 구성되어 있으며, Controller-Service-Repository 계층 구조와 트랜잭션 관리가 중요하다. Spring Boot는 IoC, DI, AOP를 기반으로 객체 생성과 의존성 관리를 프레임워크가 담당하게 하여 계층 간 결합도를 낮추고 유지보수하기 좋은 구조를 만들 수 있다.
+
+따라서 Java 21 기반의 백엔드 서버를 구현하기 위해 Spring Boot 4.0.6을 선택하였다.
 
 ### 장점
 
-- REST API 서버 개발에 필요한 기능을 빠르게 구성 가능
-- 내장 Tomcat을 통해 별도 WAS 설정 없이 실행 가능
-- Spring Data JPA, Spring Security, Redis 등과 연동이 쉬움
-- IoC, DI, AOP 기반으로 유지보수하기 좋은 구조 설계 가능
-- 테스트와 운영 모니터링 도구가 잘 갖춰져 있음
+- Java 21과 함께 사용 가능한 최신 Spring Boot 4.x 계열이다.
+- 내장 Tomcat을 제공하여 별도 WAS 설정 없이 서버 실행이 가능하다.
+- Spring MVC, Spring Data JPA, Spring Security, Redis 연동 등 백엔드 기능을 통합적으로 사용할 수 있다.
+- IoC, DI, AOP를 통해 계층형 구조와 공통 관심사 분리가 가능하다.
+- Spring Boot 4.x에서 제공하는 최신 기능과 최신 의존성 생태계를 사용할 수 있다.
 
 ### 단점 및 주의점
 
-- Spring 생태계가 넓어 초기 학습량이 많음
-- 자동 설정이 많아 내부 동작을 모르면 문제 원인 파악이 어려울 수 있음
-- JPA, Transaction, Security 등은 별도 학습이 필요함
-- Spring Boot 4.x 대비 최신 기능은 일부 부족할 수 있음
+- Spring Boot 4.x는 Major 버전이므로 3.x에 비해 레퍼런스가 상대적으로 적을 수 있다.
+- Spring Framework 7, Spring Security 7, Hibernate 7, Jackson 3 등 주요 의존성이 함께 변경되므로 설정 방식이나 사용법 차이를 확인해야 한다.
+- 팀원들이 Spring Boot를 처음 학습하는 경우 3.x 자료와 4.x 동작 차이로 혼동이 생길 수 있다.
+- 최신 버전 사용에 따른 라이브러리 호환성과 배포 환경 검증이 필요하다.
 
 ---
 
