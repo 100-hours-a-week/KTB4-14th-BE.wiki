@@ -2,8 +2,9 @@
 
 ## 배경 (Background)
 
-AUDIGO는 카카오 OAuth 2.0을 이용해 사용자 로그인을 처리한다.  
-카카오 OAuth는 사용자가 카카오 계정으로 인증된 사용자인지 확인하기 위한 외부 인증 절차이며, AUDIGO 서비스 내부의 로그인 상태 유지는 별도의 자체 토큰으로 관리한다.
+AUDIGO는 카카오 OAuth 2.0을 이용해 사용자 로그인을 처리한다.
+
+카카오 OAuth는 사용자가 카카오 계정으로 인증된 사용자인지 확인하기 위한 외부 인증 절차이다. 카카오 인증이 완료된 이후 AUDIGO 서비스 내부의 로그인 상태 유지는 AUDIGO에서 자체 발급한 Access Token과 Refresh Token으로 관리한다.
 
 즉, 카카오에서 발급받는 Access Token은 카카오 사용자 정보 조회에만 사용하고, AUDIGO API 인증에는 백엔드가 별도로 발급한 AUDIGO Access Token과 Refresh Token을 사용한다.
 
@@ -13,6 +14,7 @@ AUDIGO는 카카오 OAuth 2.0을 이용해 사용자 로그인을 처리한다.
 - `provider`, `provider_user_id` 기준으로 기존 사용자를 조회하거나 신규 사용자를 생성한다.
 - AUDIGO Access Token과 Refresh Token을 발급한다.
 - Refresh Token은 HttpOnly Secure Cookie로 브라우저에 저장하고, 서버에서는 Redis에 hash 값으로 저장한다.
+- MySQL에는 사용자 정보, OAuth 계정 정보, 선택적으로 인증 이력 로그를 저장한다.
 - 사용자 정보 조회, 닉네임 수정 등 사용자 도메인 API를 제공한다.
 
 ---
@@ -23,7 +25,9 @@ AUDIGO는 카카오 OAuth 2.0을 이용해 사용자 로그인을 처리한다.
 - 기존 사용자 로그인 및 신규 사용자 생성 처리
 - AUDIGO Access Token / Refresh Token 발급
 - Refresh Token의 Redis 기반 유효성 관리
-- 로그아웃 시 Refresh Token 폐기 및 Access Token blacklist 처리
+- MySQL 기반 사용자 정보 및 OAuth 계정 정보 관리
+- 필요 시 MySQL에 Refresh Token 발급/폐기 이력 저장
+- 로그아웃 시 Refresh Token 폐기
 - 내 정보 조회 및 닉네임 수정 API 제공
 - 인증 실패, 토큰 만료, 사용자 상태 이상 등 예외 조건 정의
 
@@ -35,6 +39,7 @@ AUDIGO는 카카오 OAuth 2.0을 이용해 사용자 로그인을 처리한다.
 - 카카오 외 구글, 네이버, 애플 로그인은 초기 범위에 포함하지 않는다.
 - 관리자 계정 관리 기능은 포함하지 않는다.
 - 사용자 탈퇴 기능은 본 문서의 핵심 범위에서 제외한다.
+- Access Token blacklist는 초기 범위에 포함하지 않는다.
 - Refresh Token Rotation은 초기 필수 구현이 아니라 보안 강화 고려사항으로 둔다.
 
 ---
@@ -55,7 +60,8 @@ AUDIGO는 카카오 OAuth 2.0을 이용해 사용자 로그인을 처리한다.
 8. 기존 OAuth 계정이 없으면 `users`와 `oauth_accounts`를 생성한다.
 9. 백엔드는 AUDIGO Access Token과 Refresh Token을 발급한다.
 10. Refresh Token hash를 Redis에 저장한다.
-11. Access Token과 Refresh Token은 HttpOnly Secure Cookie로 내려준다.
+11. 필요 시 Refresh Token 발급 이력을 MySQL에 저장한다.
+12. Access Token과 Refresh Token은 HttpOnly Secure Cookie로 내려준다.
 
 ### 토큰 구분
 
@@ -76,7 +82,7 @@ AUDIGO는 카카오 OAuth 2.0을 이용해 사용자 로그인을 처리한다.
 |---|---|---|---|
 | 카카오 OAuth 로그인 | POST | `/users/login` | 카카오 인가 코드로 로그인 처리 |
 | Access Token 재발급 | POST | `/users/refresh` | Refresh Token으로 Access Token 재발급 |
-| 로그아웃 | POST | `/users/logout` | Refresh Token 폐기 및 Access Token blacklist 처리 |
+| 로그아웃 | POST | `/users/logout` | Refresh Token 폐기 |
 | 내 정보 조회 | GET | `/api/users/me` | 현재 로그인한 사용자 정보 조회 |
 | 닉네임 수정 | PATCH | `/api/users/me/nickname` | 현재 로그인한 사용자 닉네임 수정 |
 
@@ -120,8 +126,9 @@ AUDIGO는 카카오 OAuth 2.0을 이용해 사용자 로그인을 처리한다.
 
 ### auth_token_logs Optional
 
-Refresh Token의 현재 유효성은 Redis에서 관리한다.  
-다만 보안 감사, 이상 로그인 추적, 기기별 로그인 관리가 필요할 경우 MySQL에 이력 테이블을 둘 수 있다.
+Refresh Token의 현재 유효성은 Redis에서 관리한다.
+
+다만 보안 감사, 이상 로그인 추적, 기기별 로그인 관리가 필요할 경우 MySQL에 이력 테이블을 둘 수 있다. 이 테이블은 토큰 검증 경로에 포함하지 않고, 로그인/재발급/로그아웃 이력 기록 용도로만 사용한다.
 
 | 컬럼 | 타입 | 설명 |
 |---|---|---|
@@ -135,8 +142,6 @@ Refresh Token의 현재 유효성은 Redis에서 관리한다.
 | user_agent | VARCHAR(500) | 요청 User-Agent |
 | ip_address | VARCHAR(45) | 요청 IP |
 
-이 테이블은 토큰 검증 경로에 포함하지 않고, 로그인/재발급/로그아웃 이력 기록 용도로만 사용한다.
-
 ---
 
 ## 4. Redis 설계
@@ -149,21 +154,20 @@ Refresh Token의 현재 유효성은 Redis에서 관리한다.
 | Value | `hash(refresh_token)` |
 | TTL | Refresh Token 만료 시간과 동일 |
 
-Refresh Token 원문은 서버 저장소에 저장하지 않는다.  
-브라우저 HttpOnly Cookie에는 원문 Refresh Token이 저장되고, Redis에는 해당 토큰의 hash 값만 저장한다.
+Refresh Token 원문은 서버 저장소에 저장하지 않는다.
 
-재발급 요청 시 서버는 Cookie로 전달된 Refresh Token을 hash 처리한 뒤 Redis에 저장된 hash와 비교한다.
+브라우저 HttpOnly Cookie에는 원문 Refresh Token이 저장되고, Redis에는 해당 토큰의 hash 값만 저장한다. 재발급 요청 시 서버는 Cookie로 전달된 Refresh Token을 hash 처리한 뒤 Redis에 저장된 hash와 비교한다.
 
-### Access Token Blacklist
+### Redis와 MySQL 역할 분리
 
-| 항목 | 값 |
+| 저장소 | 역할 |
 |---|---|
-| Key | `blacklist:access:{token_id}` |
-| Value | `logout` |
-| TTL | Access Token 남은 만료 시간 |
+| Redis | 현재 유효한 Refresh Token 관리 |
+| MySQL | 사용자 정보, OAuth 계정 정보, 인증 이력 로그 저장 |
 
-JWT Access Token은 만료 전까지는 형식상 유효할 수 있다.  
-따라서 로그아웃 시 남은 만료 시간 동안 Redis blacklist에 등록하여 재사용을 막는다.
+Redis는 Refresh Token의 현재 유효성을 빠르게 검증하기 위한 저장소로 사용한다. TTL을 이용해 만료 시간을 자동 관리할 수 있고, 로그아웃 시 key 삭제를 통해 Refresh Token을 즉시 폐기할 수 있다.
+
+MySQL은 사용자 정보와 OAuth 계정 정보를 저장하는 주 저장소로 사용한다. Refresh Token의 발급/폐기 이력을 남길 필요가 있는 경우 MySQL에 로그 형태로 저장한다. 단, Refresh Token 검증 요청마다 MySQL을 조회하지는 않는다.
 
 ---
 
@@ -209,7 +213,8 @@ POST `/users/login`
 8. 기존 계정이 없으면 `users`를 생성하고 `oauth_accounts`를 생성한다.
 9. AUDIGO Access Token과 Refresh Token을 발급한다.
 10. Refresh Token hash를 Redis에 저장한다.
-11. 토큰을 HttpOnly Secure Cookie로 내려준다.
+11. 필요 시 MySQL에 Refresh Token 발급 이력을 저장한다.
+12. 토큰을 HttpOnly Secure Cookie로 내려준다.
 
 ### Response DTO
 
@@ -272,14 +277,13 @@ Refresh Token은 HttpOnly Cookie로 전달된다.
 6. Redis에 저장된 hash와 비교한다.
 7. 사용자를 조회하고 상태가 ACTIVE인지 확인한다.
 8. 새 AUDIGO Access Token을 발급한다.
-9. 필요 시 Refresh Token Rotation을 수행한다.
+9. Access Token을 HttpOnly Secure Cookie로 내려준다.
+10. 필요 시 MySQL에 재발급 이력을 저장한다.
 
 ### Response DTO
 
 - `TokenRefreshResponse`
 - `accessTokenExpiresIn`
-
-Access Token은 HttpOnly Secure Cookie로 내려준다.
 
 ### 예외 응답
 
@@ -304,16 +308,15 @@ POST `/users/logout`
 
 ### Request
 
-Access Token과 Refresh Token은 Cookie로 전달된다.
+Refresh Token은 HttpOnly Cookie로 전달된다.
 
 ### 처리 흐름
 
-1. Cookie에서 Access Token과 Refresh Token을 추출한다.
+1. Cookie에서 Refresh Token을 추출한다.
 2. Refresh Token에서 `user_id`, `token_id`를 추출한다.
 3. Redis에서 `refresh:{user_id}:{token_id}`를 삭제한다.
-4. Access Token의 남은 만료 시간만큼 blacklist에 등록한다.
-5. MySQL 이력 테이블을 사용하는 경우 `revoked_at`, `revoke_reason`을 기록한다.
-6. Access Token Cookie와 Refresh Token Cookie를 만료 처리한다.
+4. MySQL 이력 테이블을 사용하는 경우 `revoked_at`, `revoke_reason`을 기록한다.
+5. Access Token Cookie와 Refresh Token Cookie를 만료 처리한다.
 
 ### 예외 응답
 
@@ -439,8 +442,8 @@ PATCH `/api/users/me/nickname`
 | Spring Boot | REST API 서버 구현 |
 | Spring Security | 인증/인가 처리 |
 | JWT | AUDIGO Access Token / Refresh Token 발급 |
-| MySQL | 사용자 정보, OAuth 계정 정보 저장 |
-| Redis | Refresh Token 유효성 관리, Access Token blacklist |
+| MySQL | 사용자 정보, OAuth 계정 정보, 인증 이력 로그 저장 |
+| Redis | Refresh Token 유효성 관리 |
 | Kakao OAuth 2.0 | 카카오 계정 기반 사용자 인증 |
 
 ---
@@ -456,9 +459,17 @@ Access Token이 만료될 때마다 사용자가 다시 로그인하면 UX가 �
 
 Refresh Token은 만료 시간이 있는 인증 데이터이다. Redis는 TTL을 지원하므로 토큰 만료 시간을 자동으로 관리할 수 있고, 로그아웃 시 key 삭제로 즉시 폐기할 수 있다. 또한 조회 속도가 빠르기 때문에 재발급 요청 검증에 적합하다.
 
+## MySQL을 함께 고려하는 이유
+
+Redis는 현재 유효한 Refresh Token 검증에 적합하지만 장기 이력 관리에는 약하다.  
+따라서 로그인 이력, 토큰 발급 이력, 폐기 이력, 이상 로그인 추적이 필요한 경우 MySQL에 별도 로그 테이블을 둘 수 있다.
+
+단, MySQL은 Refresh Token 유효성 검증 경로에 포함하지 않는다. 재발급 요청마다 MySQL을 조회하면 DB 부하가 커질 수 있으므로, 현재 유효성 검증은 Redis에서 처리하고 MySQL은 감사 로그와 이력 관리 용도로 사용한다.
+
 ## Refresh Token hash 저장
 
-서버 저장소에는 Refresh Token 원문을 저장하지 않고 hash만 저장한다.  
+서버 저장소에는 Refresh Token 원문을 저장하지 않고 hash만 저장한다.
+
 브라우저 Cookie에는 Refresh Token 원문이 저장되지만 HttpOnly 속성으로 JavaScript 접근을 차단한다. 서버는 요청으로 받은 Refresh Token을 hash 처리한 뒤 Redis에 저장된 hash와 비교한다.
 
 이렇게 하면 Redis가 유출되더라도 Refresh Token 원문이 직접 노출되지 않는다.
@@ -493,7 +504,6 @@ Refresh Token Rotation은 Access Token 재발급 시 기존 Refresh Token을 폐
 - Access Token도 HttpOnly Cookie에 저장할지, 메모리에 저장하고 Authorization Header로 보낼지 결정이 필요하다.
 - Refresh Token Rotation을 초기 구현에 포함할지 결정이 필요하다.
 - MySQL에 인증 이력 로그 테이블을 둘지 결정이 필요하다.
-- Access Token blacklist를 적용할지, 짧은 만료 시간만으로 처리할지 결정이 필요하다.
 - SameSite 정책을 Lax로 할지 Strict로 할지 결정이 필요하다.
 - 추후 네이버, 구글, 애플 OAuth 확장 가능성을 고려할지 결정이 필요하다.
 
@@ -513,6 +523,5 @@ Refresh Token Rotation은 Access Token 재발급 시 기존 Refresh Token을 폐
 | SameSite | Cross-site 요청에서 Cookie 전송을 제한하는 속성 |
 | JWT | JSON Web Token. 서명된 토큰 형식 |
 | Redis TTL | Redis key의 자동 만료 시간 |
-| Token Blacklist | 폐기된 Access Token 목록 |
 | RTR | Refresh Token Rotation. 재발급 시 Refresh Token을 교체하는 방식 |
 | Hash | 원문 값을 되돌리기 어렵게 변환한 고정 길이 값 |
