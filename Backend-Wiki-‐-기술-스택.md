@@ -258,7 +258,7 @@ MongoDB는 현재 프로젝트의 데이터 구조와 요구사항에 비해 필
 | 구분 | 기술 |
 |---|---|
 | Language | Java 21 LTS |
-| Framework | Spring Boot 3.5.x |
+| Framework | Spring Boot 4.0.x |
 | Database | MySQL 8.4 LTS |
 | Cache / In-memory DB | Redis 8.2.x |
 | Async Processing | Amazon SQS |
