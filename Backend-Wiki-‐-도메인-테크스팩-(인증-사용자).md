@@ -179,14 +179,6 @@ POST `/users/login`
 - `provider: String`
 - `authorizationCode: String`
 
-### 검증
-
-| 구분 | 검증 내용 | 처리 위치 |
-|---|---|---|
-| 입력값 검증 | `provider`, `authorization_code` 필수 여부 | DTO Bean Validation |
-| 지원 provider 검증 | `provider`가 KAKAO인지 확인 | Service |
-| 외부 인증 검증 | authorization code가 카카오에서 유효한지 확인 | Kakao OAuth Client |
-| 계정 검증 | `provider`, `provider_user_id` 기준 기존 계정 확인 | Service / Repository |
 
 ### 유효성 검사
 
@@ -266,15 +258,6 @@ Refresh Token은 HttpOnly Cookie로 전달된다.
 |---|---|
 | Cookie | refresh_token |
 
-### 검증
-
-| 구분 | 검증 내용 | 처리 위치 |
-|---|---|---|
-| 쿠키 검증 | refresh token Cookie 존재 여부 | Controller / Filter |
-| 토큰 검증 | Refresh Token 서명과 만료 시간 확인 | Token Service |
-| 저장소 검증 | Redis에 token_id가 존재하는지 확인 | Redis |
-| hash 검증 | 요청 token hash와 Redis hash 비교 | Token Service |
-| 사용자 검증 | 사용자가 존재하고 ACTIVE 상태인지 확인 | Service / Repository |
 
 ### 유효성 검사
 
@@ -395,13 +378,6 @@ GET `/api/users/me`
 - `users.deleted_at IS NULL`
 - `oauth_accounts.deleted_at IS NULL`
 
-### 검증
-
-| 구분 | 검증 내용 | 처리 위치 |
-|---|---|---|
-| 인증 검증 | Access Token 존재 여부 | Security Filter |
-| 토큰 검증 | Access Token 서명과 만료 시간 확인 | Token Service |
-| 사용자 검증 | 사용자 존재 여부, 삭제 여부, 상태 확인 | Service / Repository |
 
 ### 처리 흐름
 
@@ -462,13 +438,6 @@ PATCH `/api/users/me/nickname`
 - `NicknameUpdateRequest`
 - `nickname: String`
 
-### 검증
-
-| 구분 | 검증 내용 | 처리 위치 |
-|---|---|---|
-| 입력값 검증 | null, blank, 길이, 형식 | DTO Bean Validation |
-| 사용자 검증 | 사용자 존재 여부와 ACTIVE 상태 확인 | Service / Repository |
-| 중복 검증 | 동일 닉네임 사용 여부 확인 | Service / Repository |
 
 ### 유효성 검사
 
@@ -526,7 +495,6 @@ PATCH `/api/users/me/nickname`
 |---|---|
 | Spring Boot | REST API 서버 구현 |
 | Spring Security | 인증/인가 처리 |
-| Bean Validation | DTO 입력값 검증 |
 | JWT | AUDIGO Access Token / Refresh Token 발급 |
 | MySQL | 사용자 정보, OAuth 계정 정보, 인증 이력 저장 |
 | Redis | Refresh Token 유효성 관리 |
@@ -607,5 +575,3 @@ Refresh Token Rotation은 Access Token 재발급 시 기존 Refresh Token을 폐
 | Redis TTL | Redis key의 자동 만료 시간 |
 | RTR | Refresh Token Rotation. 재발급 시 Refresh Token을 교체하는 방식 |
 | Hash | 원문 값을 되돌리기 어렵게 변환한 고정 길이 값 |
-| DTO | API 요청 또는 응답 데이터를 전달하기 위한 객체 |
-| Bean Validation | `@NotBlank`, `@Size`, `@Pattern` 같은 애노테이션으로 입력값을 검증하는 방식 |
