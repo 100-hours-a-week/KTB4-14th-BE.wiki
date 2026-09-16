@@ -2,7 +2,6 @@
 ### 참고 자료
 
 - [기술 스택 확정 위키](https://github.com/100-hours-a-week/KTB4-14th-BE/wiki/Backend-Wiki-%E2%80%90-%EA%B8%B0%EC%88%A0-%EC%8A%A4%ED%83%9D)
-- [비동기 실행 방식](https://app.notion.com/p/3dc4430fefce80cf9592ddcc89fab960)
 - [ERD 설계](https://erdcloud.com/d/SSauy2XBMtMhpHnNf)
 - [화면 설계](https://www.figma.com/design/imALkOo2MSnPbk3KSRV28B/14-audigo?node-id=7-404&t=6UW2XBJnKydfwGqw-1)
 
@@ -927,7 +926,7 @@ GET /api/travel-plans?page=1&size=10&status=COMPLETED
 - 기존 체크리스트가 있으면 새 작업을 만들지 않고 기존 결과를 반환한다.
 - 기존 생성 작업이 실행 중이면 중복 요청을 거부한다.
 - 새 작업을 AI 서버에 전달하고 `GENERATING` 상태를 저장한다.
-- AI 결과의 항목은 `content`, `is_checked`, `sort_order`로 정규화한다.
+- AI 결과의 항목은 `content`, `is_checked`, `order`로 정규화한다.
 
 #### 응답
 
@@ -963,7 +962,7 @@ GET /api/travel-plans?page=1&size=10&status=COMPLETED
       "checklist_item_id": 8101,
       "content": "신분증 준비",
       "is_checked": false,
-      "sort_order": 1
+      "order": 1
     }
   ]
 }
@@ -1004,7 +1003,7 @@ GET /api/travel-plans?page=1&size=10&status=COMPLETED
 }
 ```
 
-여행 소유권과 체크리스트 존재 여부를 확인하고 새 항목을 저장한다. `is_checked`는 `false`로, `sort_order`는 마지막 순서 다음 값으로 설정한다.
+여행 소유권과 체크리스트 존재 여부를 확인하고 새 항목을 저장한다. `is_checked`는 `false`로, `order`는 마지막 순서 다음 값으로 설정한다.
 
 #### 성공 응답 `201 Created`
 
@@ -1040,7 +1039,7 @@ GET /api/travel-plans?page=1&size=10&status=COMPLETED
 
 ### `DELETE /api/checklist-items/{checklist_item_id}` — 체크리스트 항목 삭제
 
-항목과 여행 소유권을 확인한 뒤 삭제한다. 삭제 후 `sort_order`를 재정렬할지 여부는 클라이언트 표시 정책에 맞춰 결정한다.
+항목과 여행 소유권을 확인한 뒤 삭제한다. 삭제 후 `order`를 재정렬할지 여부는 클라이언트 표시 정책에 맞춰 결정한다.
 
 #### 성공 응답 `200 OK`
 
@@ -1125,7 +1124,6 @@ GET /api/travel-plans?page=1&size=10&status=COMPLETED
 - 클라이언트 또는 서버가 생성 요청에 멱등성 키를 부여한다.
 - 동일 여행 계획에 활성 상태의 일정 생성 작업이 하나만 존재하도록 애플리케이션 검증과 DB 제약을 함께 검토한다.
 - AI 서버 호출에도 AI 명세의 `Idempotency-Key`를 사용하고, 외부 작업 ID를 내부 `ai_generation_jobs`와 연결한다.
-- AI 상태를 여러 번 조회해도 동일 결과를 두 번 저장하지 않도록 `external_job_id`와 결과 반영 상태를 확인한다.
 
 ### 비동기 작업 안정성
 
