@@ -117,6 +117,20 @@ AUDIGO는 카카오 OAuth 2.0을 이용해 사용자 로그인을 처리한다.
 | created_at | DATETIME | 연동일 |
 | deleted_at | DATETIME | 삭제일 |
 
+### refresh_tokens
+
+`refresh_tokens` 테이블은 AUDIGO 자체 로그인 세션 유지를 위한 refresh token 정보를 저장한다.
+refresh token 원문은 저장하지 않고, 해시값만 저장한다.
+
+| 컬럼 | 타입 | 설명 |
+|---|---|---|
+| id | BIGINT | refresh token ID |
+| user_id | BIGINT | 토큰을 발급받은 사용자 ID |
+| token_hash | VARCHAR(128) | refresh token 원문을 SHA-256으로 해시한 값 |
+| expires_at | DATETIME | refresh token 만료 시간 |
+| revoked_at | DATETIME | 로그아웃 또는 재발급으로 토큰이 폐기된 시간 |
+| created_at | DATETIME | refresh token 발급 시간 |
+
 ### 테이블 관계
 
 | 관계 | 설명 |
