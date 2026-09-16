@@ -712,7 +712,7 @@ AI 생성이 완료된 여행의 날짜별 일정과 장소 간 경로를 조회
       "duration_minutes": 25,
       "distance_meter": 12000,
       "cost": 0,
-      "sort_order": 1
+      "order": 1
     }
   ]
 }
@@ -759,7 +759,7 @@ AI 생성이 완료된 여행의 날짜별 일정과 장소 간 경로를 조회
 3. 기존 선호·필수 장소를 유지하거나 새 요청으로 변경한다.
 4. 기존 파생 일정과 경로의 교체 시점은 별도 정책에 따른다.
 5. 새 생성 작업을 저장하고 여행 계획 상태를 `GENERATING`으로 변경한다.
-6. 커밋 이후 `@Async`와 `ThreadPoolTaskExecutor`를 통해 AI 작업을 전달한다.
+6. 커밋 이후 `@Async`와 `ThreadPool`를 통해 AI 작업을 전달한다.
 
 #### 성공 응답 `202 Accepted`
 
@@ -770,8 +770,6 @@ AI 생성이 완료된 여행의 날짜별 일정과 장소 간 경로를 조회
   "status": "GENERATING"
 }
 ```
-
-생성 중 취소는 지원하지 않는다. 실패 시 이전 일정 보존 여부는 `Open Questions`에서 결정한다.
 
 #### 주요 오류
 
@@ -855,8 +853,6 @@ GET /api/travel-plans?page=1&size=10&status=COMPLETED
   "total_pages": 1
 }
 ```
-
-현재 명세는 여행 목록과 여행 이력 조회가 동일한 경로를 사용하고 `trip_type` 필터를 추가로 사용한다. 두 기능의 필터·정렬·응답이 달라지면 경로 또는 명세를 분리한다.
 
 #### 주요 오류
 
